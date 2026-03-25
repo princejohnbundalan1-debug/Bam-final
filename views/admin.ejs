@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard | H20ps</title>
+<link rel="stylesheet" href="/admin.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<header class="topbar">
+    <h1>H20ps Admin Dashboard</h1>
+    <div>
+        <a href="/auth/logout" class="logout-btn">Logout</a>
+    </div>
+</header>
+
+<div class="container">
+<main class="content">
+
+    <!-- DASHBOARD OVERVIEW -->
+    <section id="overview">
+        <h2>Dashboard Overview</h2>
+        <div class="cards">
+            <div class="card">
+                <h3>Total Orders</h3>
+                <p id="totalOrders">0</p>
+            </div>
+            <div class="card">
+                <h3>Total Revenue</h3>
+                <p id="totalRevenue">₱0</p>
+            </div>
+            <div class="card">
+                <h3>Active Staff</h3>
+                <p id="activeStaff">0</p>
+            </div>
+            <div class="card">
+                <h3>Products Available</h3>
+                <p id="productCount">0</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- MONITOR SALES & ORDERS -->
+    <section id="sales">
+        <h2>Monitor Sales & Orders</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Customer</th>
+                    <th>Location</th>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody id="salesTable">
+                <!-- Auto-loaded from DB -->
+            </tbody>
+        </table>
+    </section>
+
+    <!-- MANAGE STAFF -->
+    <section id="staff">
+        <h2>Manage Staff</h2>
+        <button class="btn" onclick="openStaffModal()">Add New Staff</button>
+        <table>
+            <thead>
+                <tr>
+                    <th>Staff ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Working</th>
+                    <th>Last Seen</th>
+                </tr>
+            </thead>
+            <tbody id="staffTable">
+                <!-- Auto-loaded from DB -->
+            </tbody>
+        </table>
+    </section>
+
+    <!-- REPORTS & ANALYTICS -->
+    <section id="reports">
+        <h2>Reports & Analytics</h2>
+        <div class="charts">
+            <canvas id="salesChart"></canvas>
+        </div>
+    </section>
+
+</main>
+</div>
+
+<!-- STAFF MODAL -->
+<div id="staffModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Add New Staff Member</h2>
+            <span class="close" onclick="closeStaffModal()">&times;</span>
+        </div>
+        <form id="staffForm">
+            <div class="form-group">
+                <label for="staffName">Full Name</label>
+                <input type="text" id="staffName" name="staffName" required>
+            </div>
+            <div class="form-group">
+                <label for="staffEmail">Email</label>
+                <input type="email" id="staffEmail" name="staffEmail" required>
+            </div>
+            <div class="form-group">
+                <label for="staffPassword">Password</label>
+                <input type="password" id="staffPassword" name="staffPassword" required>
+            </div>
+            <div class="form-group">
+                <label for="staffRole">Role</label>
+                <select id="staffRole" name="staffRole" required>
+                    <option value="">-- Select Role --</option>
+                    <option value="Delivery Staff">Delivery Staff</option>
+                    <option value="Refilling Staff">Refilling Staff</option>
+                    <option value="Customer Service">Customer Service</option>
+                </select>
+            </div>
+            <button type="submit" class="btn-submit">Add Staff</button>
+        </form>
+    </div>
+</div>
+
+<script>
+let salesChart;
+
+// Open/Close Staff Modal
+function openStaffModal() { document.getElementById("staffModal").style.display = "block"; }
+function closeStaffModal() { 
+    document.getElementById("staffModal").style.display = "none"; 
+    document.getElementById("staffForm").reset();
+}
+
+// Staff Form Submit
+document.getElementById("staffForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const staffData = {
+        staffName: document.getElementById("staffName").value,
+        staffEmail: document.getElementById("staffEmail").value,
+        staffPassword: document.getElementById("staffPassword").value,
+        staffRole: document.getElementById("staffRole").value
+    };
+    try {
+        const res = await fetch('/api/admin/add-staff', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify(staffData)
+        });
+        const data = await res.json();
+        if(res.ok){
+            alert('Staff added successfully!');
+            closeStaffModal();
+            loadStaffTable();
+        } else {
+            alert('Error: '+data.message);
+        }
+    } catch(err){ alert('Failed to add staff'); console.error(err);}
+});
+
+// ================= LOAD DASHBOARD STATS =================
+async function loadDashboard() {
+    try {
+        const res = await fetch('/api/admin/dashboard');
+        const data = await res.json();
+        document.getElementById('totalOrders').textContent = data.totalOrders;
+        document.getElementById('totalRevenue').textContent = `₱${data.totalRevenue}`;
+        document.getElementById('activeStaff').textContent = data.activeStaff;
+        document.getElementById('productCount').textContent = data.productCount;
+    } catch(err){ console.error(err);}
+}
+
+// ================= LOAD SALES TABLE =================
+async function loadSalesTable() {
+    try {
+        const res = await fetch('/api/admin/orders');
+        const orders = await res.json();
+        const tbody = document.getElementById('salesTable');
+        tbody.innerHTML='';
+        orders.forEach(o=>{
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${o.order_id}</td>
+                <td>${o.customer_name || 'N/A'}</td>
+                <td>${o.address || 'N/A'}</td>
+                <td>${o.product_name || 'N/A'}</td>
+                <td>${o.quantity}</td>
+                <td>${o.status}</td>
+                <td>${new Date(o.order_date).toLocaleString()}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    } catch(err){ console.error(err);}
+}
+
+// ================= LOAD STAFF TABLE =================
+async function loadStaffTable() {
+    try {
+        const res = await fetch('/api/admin/staff');
+        const staff = await res.json();
+        const tbody = document.getElementById('staffTable');
+        tbody.innerHTML='';
+        staff.forEach(s=>{
+            const lastSeen = s.last_seen ? new Date(s.last_seen).toLocaleString() : 'N/A';
+            const statusBadge = `<span class="status-badge status-${s.status.toLowerCase()}">${s.status}</span>`;
+            const workingStatus = s.is_working ? '✓ Working' : '✗ Not Working';
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${s.staff_id}</td>
+                <td>${s.staff_name}</td>
+                <td>${s.email || 'N/A'}</td>
+                <td>${s.role}</td>
+                <td>${statusBadge}</td>
+                <td>${workingStatus}</td>
+                <td>${lastSeen}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    } catch(err){ console.error(err);}
+}
+
+// ================= LOAD SALES CHART =================
+async function loadSalesChart() {
+    try {
+        const res = await fetch('/api/admin/orders');
+        const orders = await res.json();
+
+        // Aggregate total sales per product
+        const salesData = {};
+        orders.forEach(o => {
+            if (!salesData[o.product_name]) salesData[o.product_name] = 0;
+            salesData[o.product_name] += o.quantity;
+        });
+
+        const labels = Object.keys(salesData);
+        const values = Object.values(salesData);
+
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        if(salesChart) salesChart.destroy();
+
+        salesChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Quantity Sold',
+                    data: values,
+                    backgroundColor: '#36A2EB'
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { display: false },
+                    title: { display: true, text: 'Sales per Product' }
+                },
+                scales: {
+                    y: { beginAtZero: true }
+                }
+            }
+        });
+
+    } catch(err){ console.error(err);}
+}
+
+// ================= AUTO REFRESH =================
+function autoRefresh(){
+    loadDashboard();
+    loadSalesTable();
+    loadStaffTable();
+    loadSalesChart();
+}
+
+// Initial load + every 5s
+window.addEventListener('load',()=>{
+    autoRefresh();
+    setInterval(autoRefresh,5000);
+});
+
+// Close modal on outside click
+window.onclick = function(event){
+    const modal = document.getElementById("staffModal");
+    if(event.target == modal) modal.style.display="none";
+}
+</script>
+
+</body>
+</html>

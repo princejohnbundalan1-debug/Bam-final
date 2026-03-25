@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Login - H20ps Water Refilling Station</title>
+    <link rel="stylesheet" href="/auth.css">
+</head>
+<body>
+    <div class="container">
+        <div class="login-box">
+            <div class="login-header">
+                <h1>H20ps</h1>
+                <p>Staff Login</p>
+            </div>
+
+            <% if (error) { %>
+                <div class="error-message"><%= error %></div>
+            <% } %>
+
+            <form method="POST" action="/auth/login">
+                <input type="hidden" name="role" value="staff">
+
+                <div class="form-group">
+                    <label for="email">Email Address</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+
+                <button type="" class="login-btn">Login</button>
+            </form>
+            
+            <div class="form-group">
+                <a href="/auth/login-landing" class="back-btn">← Back</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

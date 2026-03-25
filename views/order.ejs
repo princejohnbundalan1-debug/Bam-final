@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Now | H20ps Water Refilling Station</title>
+    <link rel="stylesheet" href="order.css">
+    <style>
+        .logout-btn {
+            background: #dc3545;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+            margin-left: 10px;
+            transition: background 0.3s;
+        }
+        .logout-btn:hover {
+            background: #c82333;
+        }
+        .back-nav a {
+            color: #0369a1;
+        }
+        .user-info {
+            font-size: 14px;
+            color: #666;
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="order-page-container">
+        <div class="back-nav">
+            <a href="/">← Back to Homepage</a>
+                <a href="/auth/logout" class="logout-btn">Logout</a>
+        </div>
+
+        <div class="order-card">
+            <div class="order-sidebar">
+                <h2>ORDER NOW!</h2>
+                <p>For delivery call or text:</p>
+                <div class="nums">
+                    <p>0935-392-1234</p>
+                    <p>0943-289-6789</p>
+                </div>
+            </div>
+
+            <div class="order-form-side">
+                <form id="waterOrderForm">
+                    <div class="input-group">
+                        <label>Full Name</label>
+                        <input type="text" id="customerName" placeholder="Your Name" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Product Type</label>
+                        <select id="productType" required>
+                            <option value="">-- Select Product --</option>
+                            <option value="Slim Gallon">Slim Gallon</option>
+                            <option value="Round Gallon">Round Gallon</option>
+                            <option value="Bottled Water">Bottled Water</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Quantity</label>
+                        <input type="number" id="quantity" min="1" value="1" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Address</label>
+                        <textarea id="address" rows="3" placeholder="Delivery Address" required></textarea>
+                    </div>
+                    <button type="submit" class="submit-btn">Place Order</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('waterOrderForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const orderData = {
+                fullName: document.getElementById('customerName').value,
+                productType: document.getElementById('productType').value,
+                quantity: parseInt(document.getElementById('quantity').value),
+                address: document.getElementById('address').value
+            };
+
+            try {
+                const response = await fetch('/api/orders/place-order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(orderData)
+                });
+
+                const data = await response.json();
+                
+                if (response.ok) {
+                    alert('Order placed successfully! Thank you for choosing H20ps.\nWe will deliver your order soon.');
+                    document.getElementById('waterOrderForm').reset();
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to place order. Please try again.');
+            }
+        });
+    </script>
+
+</body>
+</html>

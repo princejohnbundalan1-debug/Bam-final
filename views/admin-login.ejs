@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - H20ps</title>
+    <link rel="stylesheet" href="/auth.css"> </head>
+<body>
+<div class="container">
+    <div class="login-box">
+        <div class="login-header">
+            <h1>H20ps</h1>
+            <p>Admin Portal</p>
+        </div>
+
+        <% if (error) { %>
+            <div class="error-message" style="color: #721c24; background-color: #f8d7da; border: 1px solid #f5c6cb; padding: 10px; border-radius: 4px; margin-bottom: 15px;">
+                <%= error %>
+            </div>
+        <% } %>
+
+        <form method="POST" action="/auth/login">
+            <input type="hidden" name="role" value="admin">
+
+            <div class="form-group">
+                <label for="email">Admin Email</label>
+                <input type="email" id="email" name="email" 
+                       value="<%= email || '' %>" 
+                       required 
+                       <%= showVerificationInput ? 'readonly' : '' %>> </div>
+
+            <% if (!showVerificationInput) { %>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+                
+                <button type="submit" class="login-btn">
+                    Get Verification Code
+                </button>
+
+            <% } else { %>
+                <input type="hidden" name="password" value="<%= password %>">
+
+                <div class="form-group">
+                    <label for="verification_code">Enter 6-Digit Code</label>
+                    <input type="text" 
+                           id="verification_code" 
+                           name="verification_code" 
+                           placeholder="000000" 
+                           required 
+                           autofocus>
+                </div>
+
+                <button type="submit" class="login-btn">
+                    Verify & Login
+                </button>
+
+                <div style="text-align: center; margin-top: 15px;">
+                    <a href="/auth/admin-login" style="font-size: 0.85rem; color: #666; text-decoration: none;">
+                        ← Restart Login
+                    </a>
+                </div>
+            <% } %>
+        </form>
+
+        <a href="/auth/login-landing" class="back-btn">← Back</a>
+    </div>
+</div>
+</body>
+</html>
